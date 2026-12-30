@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Finance Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+<div id="app">
+  <div id="authView" class="auth-container hidden">
+    <div class="auth-card">
+      <div class="brand">
+        <span class="brand-logo">💰</span>
+        <h1>Personal Finance Dashboard</h1>
+        <p class="tagline">Track. Analyze. Save Smart.</p>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">Login</button>
+        <button class="auth-tab" data-tab="register">Register</button>
+      </div>
+      <form id="loginForm" class="auth-form">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Login</button>
+        <p class="auth-hint">Demo: <strong>demo@finance.com</strong> / <strong>demo1234</strong></p>
+      </form>
+      <form id="registerForm" class="auth-form hidden">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="registerName" placeholder="John Doe" required minlength="2">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="registerEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="registerPassword" placeholder="At least 6 characters" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+      <div id="authError" class="alert alert-danger hidden"></div>
+    </div>
+  </div>
+
+  <div id="dashboardView" class="dashboard hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-logo">💰</span>
+        <span>Finance Pro</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a class="nav-item active" data-section="overview"><span class="nav-icon">📊</span> Overview</a>
+        <a class="nav-item" data-section="transactions"><span class="nav-icon">💳</span> Transactions</a>
+        <a class="nav-item" data-section="budgets"><span class="nav-icon">🎯</span> Budgets</a>
+        <a class="nav-item" data-section="categories"><span class="nav-icon">🏷️</span> Categories</a>
+        <a class="nav-item" data-section="analytics"><span class="nav-icon">📈</span> Analytics</a>
+        <a class="nav-item" data-section="profile"><span class="nav-icon">👤</span> Profile</a>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="logoutBtn" class="btn btn-ghost btn-block">🚪 Logout</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="sectionTitle">Overview</h2>
+          <p id="sectionSubtitle" class="subtitle">Your financial snapshot</p>
+        </div>
+        <div class="topbar-right">
+          <span id="userGreeting" class="user-greeting"></span>
+          <button class="btn btn-primary" id="addTransactionTopBtn">+ Add Transaction</button>
+        </div>
+      </header>
+
+      <section id="section-overview" class="section active">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header"><h3>Income vs Expense (6 months)</h3></div>
+            <div class="chart-wrapper"><canvas id="trendChart"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header"><h3>Expense Breakdown</h3></div>
+            <div class="chart-wrapper"><canvas id="categoryChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent Transactions</h3>
+            <a class="btn btn-ghost" data-goto="transactions">View all →</a>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Type</th><th class="text-right">Amount</th></tr></thead>
+              <tbody id="recentTransactionsBody"><tr><td colspan="5" class="text-center muted">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-transactions" class="section">
+        <div class="filters-bar">
+          <input type="text" id="txSearch" placeholder="🔍 Search description...">
+          <select id="txTypeFilter">
+            <option value="">All Types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+          <select id="txCategoryFilter"><option value="">All Categories</option></select>
+          <input type="date" id="txStartDate" title="Start date">
+          <input type="date" id="txEndDate" title="End date">
+          <button id="txApplyFilters" class="btn btn-primary">Apply</button>
+          <button id="txResetFilters" class="btn btn-ghost">Reset</button>
+          <button id="exportBtn" class="btn btn-ghost">📥 Export</button>
+        </div>
+        <div class="card">
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="selectAllTx"></th>
+                  <th>Date</th><th>Category</th><th>Description</th><th>Payment</th><th>Type</th>
+                  <th class="text-right">Amount</th><th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </section>
+
+      <section id="section-budgets" class="section">
+        <div class="section-header">
+          <div><h3>Monthly Budgets</h3><p class="subtitle">Set spending limits per category</p></div>
+          <div class="budget-controls">
+            <input type="number" id="budgetMonth" min="1" max="12" value="1">
+            <input type="number" id="budgetYear" min="2020" max="2099" value="2024">
+            <button class="btn btn-primary" id="loadBudgetsBtn">Load</button>
+          </div>
+        </div>
+        <div id="budgetsList" class="budgets-grid"></div>
+        <div class="card">
+          <div class="card-header"><h3>Add / Update Budget</h3></div>
+          <form id="budgetForm" class="inline-form">
+            <select id="budgetCategory" required></select>
+            <input type="number" id="budgetAmount" placeholder="Amount" min="1" required>
+            <input type="number" id="budgetThreshold" placeholder="Alert %" value="80" min="1" max="100">
+            <button type="submit" class="btn btn-primary">Save Budget</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="section-categories" class="section">
+        <div class="section-header">
+          <div><h3>Categories</h3><p class="subtitle">Organize your income and expenses</p></div>
+          <button class="btn btn-primary" id="addCategoryBtn">+ New Category</button>
+        </div>
+        <div id="categoriesList" class="categories-grid"></div>
+      </section>
+
+      <section id="section-analytics" class="section">
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header"><h3>Daily Spending (This Month)</h3></div>
+            <div class="chart-wrapper"><canvas id="dailyChart"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header"><h3>Payment Methods</h3></div>
+            <div class="chart-wrapper"><canvas id="paymentChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Top Spending Categories</h3></div>
+          <div id="topCategoriesList" class="top-list"></div>
+        </div>
+      </section>
+
+      <section id="section-profile" class="section">
+        <div class="card profile-card">
+          <div class="card-header"><h3>Profile Settings</h3></div>
+          <form id="profileForm">
+            <div class="form-grid">
+              <div class="form-group"><label>Full Name</label><input type="text" id="profileName" required></div>
+              <div class="form-group"><label>Currency</label>
+                <select id="profileCurrency">
+                  <option value="INR">₹ INR</option>
+                  <option value="USD">$ USD</option>
+                  <option value="EUR">€ EUR</option>
+                  <option value="GBP">£ GBP</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Monthly Income Goal</label><input type="number" id="profileIncomeGoal" min="0"></div>
+              <div class="form-group"><label>Monthly Savings Goal</label><input type="number" id="profileSavingsGoal" min="0"></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+          </form>
+        </div>
+        <div class="card profile-card">
+          <div class="card-header"><h3>Change Password</h3></div>
+          <form id="passwordForm">
+            <div class="form-grid">
+              <div class="form-group"><label>Current Password</label><input type="password" id="currentPassword" required></div>
+              <div class="form-group"><label>New Password</label><input type="password" id="newPassword" required minlength="6"></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Change Password</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="transactionModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="transactionModalTitle">Add Transaction</h3>
+        <button class="modal-close" id="closeTransactionModal">✕</button>
+      </div>
+      <form id="transactionForm" class="modal-body">
+        <input type="hidden" id="txId">
+        <div class="form-grid">
+          <div class="form-group"><label>Type</label>
+            <select id="txType" required>
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Amount</label><input type="number" id="txAmount" step="0.01" min="0.01" required></div>
+          <div class="form-group"><label>Category</label><select id="txCategory" required></select></div>
+          <div class="form-group"><label>Date</label><input type="date" id="txDate" required></div>
+          <div class="form-group"><label>Payment Method</label>
+            <select id="txPaymentMethod">
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="upi">UPI</option>
+              <option value="netbanking">Net Banking</option>
+              <option value="wallet">Wallet</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Description</label><input type="text" id="txDescription" maxlength="200"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelTransactionModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="categoryModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="categoryModalTitle">New Category</h3>
+        <button class="modal-close" id="closeCategoryModal">✕</button>
+      </div>
+      <form id="categoryForm" class="modal-body">
+        <input type="hidden" id="catId">
+        <div class="form-group"><label>Name</label><input type="text" id="catName" required maxlength="30"></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Type</label>
+            <select id="catType">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+              <option value="both">Both</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Icon</label><input type="text" id="catIcon" maxlength="4" value="📦"></div>
+          <div class="form-group"><label>Color</label><input type="color" id="catColor" value="#6366f1"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelCategoryModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/transactions.js"></script>
+<script src="js/budgets.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
